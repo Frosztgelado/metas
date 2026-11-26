@@ -1,6 +1,6 @@
 // Troque o número da versão sempre que alterar algum arquivo do app,
 // para o celular baixar a versão nova.
-const CACHE = 'metas-v1';
+const CACHE = 'metas-v2';
 const ARQUIVOS = [
   './',
   'index.html',
@@ -24,9 +24,21 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// Abre rápido pelo cache (funciona offline) e atualiza o cache em segundo plano.
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then((cache) => cache || fetch(e.request))
+    caches.open(CACHE).then(async (cache) => {
+      const guardado = await cache.match(e.request, { ignoreSearch: true });
+      const rede = fetch(e.request)
+        .then((r) => {
+          if (r && r.ok && new URL(e.request.url).origin === self.location.origin) {
+            cache.put(e.request, r.clone());
+          }
+          return r;
+        })
+        .catch(() => guardado);
+      return guardado || rede;
+    })
   );
 });

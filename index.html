@@ -12,59 +12,334 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0b0b0f">
   <style>
-    :root { --bg:#0b0b0f; --card:#16161d; --txt:#f2f2f5; --mute:#8d8d99; --ok:#34d399; }
+    :root { --bg:#0b0b0f; --card:#16161d; --card2:#1f1f29; --txt:#f2f2f5; --mute:#8d8d99; --ok:#34d399; --linha:#2a2a36; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+    [hidden] { display: none !important; }
+    html, body { margin:0; background:var(--bg); color:var(--txt);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    main { min-height:100%; display:flex; flex-direction:column; justify-content:center;
-      padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); gap:20px; }
-    h1 { font-size:2.2rem; margin:0; }
-    p { margin:0; color:var(--mute); line-height:1.5; }
-    .card { background:var(--card); border-radius:16px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
-    .row { display:flex; align-items:center; gap:10px; font-size:1rem; }
-    .dot { width:12px; height:12px; border-radius:50%; background:#555; flex:none; }
-    .dot.on { background:var(--ok); }
+    button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+    main { padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 110px);
+      max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    h1 { font-size: 2rem; margin: 0; }
+    .sub { margin: 2px 0 0; color: var(--mute); font-size: .95rem; }
+    .card { background: var(--card); border-radius: 16px; padding: 14px 16px; }
+
+    .resumo { display: flex; flex-direction: column; gap: 10px; }
+    .resumo b { font-size: 1.05rem; }
+    .barra { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; }
+    .barra > i { display: block; height: 100%; width: 0; background: var(--cor, var(--ok)); border-radius: 99px; transition: width .25s; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chips.wrap { flex-wrap: wrap; overflow: visible; }
+    .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1.5px solid transparent; font-size: .95rem; }
+    .chip.on { border-color: var(--cor, var(--txt)); background: var(--card2); }
+
+    #lista { display: flex; flex-direction: column; gap: 12px; }
+    .meta { display: flex; flex-direction: column; gap: 12px; }
+    .topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .nome { font-size: 1.1rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+    .tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .8rem; color: var(--mute); }
+    .tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--cor); }
+    .del { color: var(--mute); font-size: 1.1rem; padding: 2px 6px; }
+    .prog { display: flex; align-items: center; justify-content: space-between; font-size: .95rem; }
+    .prog span { color: var(--mute); }
+    .meta.fechada .prog b { color: var(--ok); }
+    .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .dia { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .72rem; color: var(--mute); padding: 4px 0; }
+    .dia .bola { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; background: var(--card2);
+      display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #0b0b0f; border: 2px solid transparent; }
+    .dia.feito .bola { background: var(--cor); }
+    .dia.hoje .bola { border-color: var(--txt); }
+    .dia.hoje { color: var(--txt); }
+    .dia:disabled { opacity: .35; cursor: default; }
+
+    .vazio { text-align: center; color: var(--mute); padding: 40px 10px; line-height: 1.5; }
+
+    #fab { position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 60px; height: 60px;
+      border-radius: 50%; background: var(--ok); color: #0b0b0f; font-size: 2rem; line-height: 1;
+      box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+
+    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+    .painel { width: 100%; max-width: 560px; background: var(--card); border-radius: 22px 22px 0 0;
+      padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 10px;
+      max-height: 90vh; overflow-y: auto; }
+    .painel h2 { margin: 0 0 4px; font-size: 1.3rem; }
+    label { color: var(--mute); font-size: .85rem; margin-top: 6px; }
+    input[type=text] { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--linha);
+      background: var(--card2); color: var(--txt); outline: none; }
+    input[type=text]:focus { border-color: var(--ok); }
+    .stepper { display: flex; align-items: center; gap: 18px; }
+    .stepper button { width: 44px; height: 44px; border-radius: 50%; background: var(--card2); font-size: 1.4rem; }
+    .stepper span { font-size: 1.2rem; min-width: 110px; text-align: center; }
+    .acoes { display: flex; gap: 10px; margin-top: 12px; }
+    .acoes button { flex: 1; padding: 14px; border-radius: 14px; font-weight: 600; }
+    .sec { background: var(--card2); }
+    .pri { background: var(--ok); color: #0b0b0f; }
   </style>
 </head>
 <body>
   <main>
-    <div>
-      <h1>Olá! 👋</h1>
-      <p>Esta é a base do seu app de metas. Se você está vendo isto, a instalação funcionou.</p>
-    </div>
-    <div class="card">
-      <div class="row"><span class="dot" id="d-install"></span><span id="t-install">Verificando instalação…</span></div>
-      <div class="row"><span class="dot" id="d-offline"></span><span id="t-offline">Verificando modo offline…</span></div>
-      <div class="row"><span class="dot" id="d-net"></span><span id="t-net"></span></div>
-    </div>
-    <p>Próximos passos: cadastrar metas, ganhar pontos e liberar recompensas.</p>
+    <header>
+      <h1>Metas</h1>
+      <p class="sub" id="sem"></p>
+    </header>
+    <section class="card resumo" id="resumo" hidden></section>
+    <nav class="chips" id="filtros"></nav>
+    <section id="lista"></section>
   </main>
 
+  <button id="fab" aria-label="Nova meta">+</button>
+
+  <div id="overlay" hidden>
+    <div class="painel">
+      <h2>Nova meta</h2>
+      <label for="f-nome">Nome</label>
+      <input id="f-nome" type="text" placeholder="Ex.: Treino de peito" maxlength="40" autocomplete="off">
+      <label>Categoria</label>
+      <div class="chips wrap" id="f-cats"></div>
+      <input id="f-catnome" type="text" placeholder="Nome da nova categoria" maxlength="24" autocomplete="off" hidden>
+      <label>Quantas vezes por semana?</label>
+      <div class="stepper">
+        <button id="menos" aria-label="Menos">−</button>
+        <span id="f-freq">3x por semana</span>
+        <button id="mais" aria-label="Mais">+</button>
+      </div>
+      <div class="acoes">
+        <button class="sec" id="cancelar">Cancelar</button>
+        <button class="pri" id="salvar">Salvar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    function set(id, on, text) {
-      document.getElementById('d-' + id).classList.toggle('on', on);
-      document.getElementById('t-' + id).textContent = text;
+    // ---------- Dados (ficam só no aparelho) ----------
+    const KEY = 'metas-v2';
+    const CORES = ['#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#22d3ee'];
+    const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    function padrao() {
+      return {
+        cats: ['Academia', 'Corrida', 'Estudo', 'Bombeiro civil']
+          .map((nome, i) => ({ id: uid(), nome, cor: CORES[i % CORES.length] })),
+        metas: []
+      };
+    }
+    function carregar() {
+      try {
+        const s = JSON.parse(localStorage.getItem(KEY));
+        if (s && Array.isArray(s.cats) && Array.isArray(s.metas)) return s;
+      } catch (e) {}
+      return padrao();
+    }
+    function salvar() {
+      try { localStorage.setItem(KEY, JSON.stringify(estado)); } catch (e) {}
+    }
+    let estado = carregar();
+    let filtro = null;
+
+    // ---------- Datas (semana começa na segunda) ----------
+    const pad = (n) => String(n).padStart(2, '0');
+    const ymd = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const LETRAS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+    function semana() {
+      const h = new Date();
+      h.setHours(12, 0, 0, 0);
+      const hoje = (h.getDay() + 6) % 7;
+      const dias = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(h);
+        d.setDate(h.getDate() - hoje + i);
+        dias.push(d);
+      }
+      return { dias, hoje };
     }
 
-    const standalone = window.navigator.standalone === true ||
-      window.matchMedia('(display-mode: standalone)').matches;
-    set('install', standalone,
-      standalone ? 'Aberto como app (tela inicial)' : 'Aberto no navegador (ainda não instalado)');
-
-    function net() {
-      set('net', navigator.onLine, navigator.onLine ? 'Com internet agora' : 'Sem internet agora');
+    // ---------- Helpers de DOM ----------
+    function el(tag, props, filhos) {
+      const e = document.createElement(tag);
+      if (props) for (const k in props) {
+        if (k === 'text') e.textContent = props[k];
+        else if (k === 'class') e.className = props[k];
+        else if (k === 'style') e.setAttribute('style', props[k]);
+        else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+        else e.setAttribute(k, props[k]);
+      }
+      (filhos || []).forEach((f) => e.appendChild(f));
+      return e;
     }
-    window.addEventListener('online', net);
-    window.addEventListener('offline', net);
-    net();
+    const $ = (id) => document.getElementById(id);
 
+    // ---------- Tela principal ----------
+    function alternarDia(metaId, data) {
+      const m = estado.metas.find((x) => x.id === metaId);
+      if (!m) return;
+      if (m.dias[data]) delete m.dias[data]; else m.dias[data] = true;
+      salvar();
+      render();
+    }
+
+    function excluir(metaId) {
+      const m = estado.metas.find((x) => x.id === metaId);
+      if (!m || !confirm('Excluir "' + m.nome + '"? O histórico dessa meta será apagado.')) return;
+      estado.metas = estado.metas.filter((x) => x.id !== metaId);
+      salvar();
+      render();
+    }
+
+    function cartao(m, sem) {
+      const cat = estado.cats.find((c) => c.id === m.catId) || { nome: 'Sem categoria', cor: '#888' };
+      const feitos = sem.dias.filter((d) => m.dias[ymd(d)]).length;
+      const fechada = feitos >= m.freq;
+      const pct = Math.min(100, Math.round((feitos / m.freq) * 100));
+
+      const dias = sem.dias.map((d, i) => {
+        const data = ymd(d);
+        const feito = !!m.dias[data];
+        const futuro = i > sem.hoje;
+        const b = el('button', {
+          class: 'dia' + (feito ? ' feito' : '') + (i === sem.hoje ? ' hoje' : ''),
+          'aria-label': 'Dia ' + d.getDate() + (feito ? ', feito' : ''),
+          onclick: () => alternarDia(m.id, data)
+        }, [
+          el('div', { class: 'bola', text: feito ? '✓' : '' }),
+          el('span', { text: LETRAS[i] })
+        ]);
+        if (futuro) b.disabled = true;
+        return b;
+      });
+
+      return el('article', { class: 'card meta' + (fechada ? ' fechada' : ''), style: '--cor:' + cat.cor }, [
+        el('div', { class: 'topo' }, [
+          el('div', null, [
+            el('h3', { class: 'nome', text: m.nome }),
+            el('div', { class: 'tag' }, [el('i'), el('span', { text: cat.nome })])
+          ]),
+          el('button', { class: 'del', 'aria-label': 'Excluir meta', text: '✕', onclick: () => excluir(m.id) })
+        ]),
+        el('div', { class: 'prog' }, [
+          el('b', { text: feitos + ' de ' + m.freq + ' esta semana' + (fechada ? ' ✓' : '') }),
+          el('span', { text: pct + '%' })
+        ]),
+        el('div', { class: 'barra' }, [el('i', { style: 'width:' + pct + '%' })]),
+        el('div', { class: 'dias' }, dias)
+      ]);
+    }
+
+    function render() {
+      const sem = semana();
+      const ini = sem.dias[0], fim = sem.dias[6];
+      $('sem').textContent = 'Semana de ' + ini.getDate() + ' ' + MESES[ini.getMonth()] +
+        ' a ' + fim.getDate() + ' ' + MESES[fim.getMonth()];
+
+      // filtros: só categorias que têm meta
+      const usadas = estado.cats.filter((c) => estado.metas.some((m) => m.catId === c.id));
+      if (filtro && !usadas.some((c) => c.id === filtro)) filtro = null;
+      const f = $('filtros');
+      f.replaceChildren();
+      if (usadas.length) {
+        f.appendChild(el('button', { class: 'chip' + (!filtro ? ' on' : ''), text: 'Todas', onclick: () => { filtro = null; render(); } }));
+        usadas.forEach((c) => f.appendChild(el('button', {
+          class: 'chip' + (filtro === c.id ? ' on' : ''), style: '--cor:' + c.cor, text: c.nome,
+          onclick: () => { filtro = c.id; render(); }
+        })));
+      }
+
+      // resumo da semana (considera todas as metas)
+      const r = $('resumo');
+      if (estado.metas.length) {
+        const fechadas = estado.metas.filter((m) => sem.dias.filter((d) => m.dias[ymd(d)]).length >= m.freq).length;
+        const pct = Math.round((fechadas / estado.metas.length) * 100);
+        r.hidden = false;
+        r.replaceChildren(
+          el('b', { text: fechadas + ' de ' + estado.metas.length + (estado.metas.length === 1 ? ' meta fechada' : ' metas fechadas') + ' nesta semana' }),
+          el('div', { class: 'barra' }, [el('i', { style: 'width:' + pct + '%' })])
+        );
+      } else {
+        r.hidden = true;
+      }
+
+      // lista
+      const lista = $('lista');
+      lista.replaceChildren();
+      const metas = estado.metas.filter((m) => !filtro || m.catId === filtro);
+      if (!metas.length) {
+        lista.appendChild(el('div', { class: 'vazio', text: 'Nenhuma meta ainda. Toque no + para criar a primeira.' }));
+      } else {
+        metas.forEach((m) => lista.appendChild(cartao(m, sem)));
+      }
+    }
+
+    // ---------- Criar meta ----------
+    let selCat = null;   // id da categoria ou 'nova'
+    let freq = 3;
+
+    function renderForm() {
+      const box = $('f-cats');
+      box.replaceChildren();
+      estado.cats.forEach((c) => box.appendChild(el('button', {
+        class: 'chip' + (selCat === c.id ? ' on' : ''), style: '--cor:' + c.cor, text: c.nome,
+        onclick: () => { selCat = c.id; renderForm(); }
+      })));
+      box.appendChild(el('button', {
+        class: 'chip' + (selCat === 'nova' ? ' on' : ''), text: '+ Nova',
+        onclick: () => { selCat = 'nova'; renderForm(); $('f-catnome').focus(); }
+      }));
+      $('f-catnome').hidden = selCat !== 'nova';
+      $('f-freq').textContent = freq + (freq === 1 ? 'x por semana' : 'x por semana');
+    }
+
+    function abrirForm() {
+      $('f-nome').value = '';
+      $('f-catnome').value = '';
+      selCat = (filtro && estado.cats.some((c) => c.id === filtro)) ? filtro : (estado.cats[0] ? estado.cats[0].id : 'nova');
+      freq = 3;
+      renderForm();
+      $('overlay').hidden = false;
+      $('f-nome').focus();
+    }
+    function fecharForm() { $('overlay').hidden = true; }
+
+    function criar() {
+      const nome = $('f-nome').value.trim();
+      if (!nome) { $('f-nome').focus(); return; }
+      let catId = selCat;
+      if (selCat === 'nova') {
+        const nomeCat = $('f-catnome').value.trim();
+        if (!nomeCat) { $('f-catnome').focus(); return; }
+        const existente = estado.cats.find((c) => c.nome.toLowerCase() === nomeCat.toLowerCase());
+        if (existente) {
+          catId = existente.id;
+        } else {
+          const cat = { id: uid(), nome: nomeCat, cor: CORES[estado.cats.length % CORES.length] };
+          estado.cats.push(cat);
+          catId = cat.id;
+        }
+      }
+      estado.metas.push({ id: uid(), nome, catId, freq, dias: {} });
+      salvar();
+      fecharForm();
+      render();
+    }
+
+    $('fab').addEventListener('click', abrirForm);
+    $('cancelar').addEventListener('click', fecharForm);
+    $('salvar').addEventListener('click', criar);
+    $('menos').addEventListener('click', () => { freq = Math.max(1, freq - 1); renderForm(); });
+    $('mais').addEventListener('click', () => { freq = Math.min(7, freq + 1); renderForm(); });
+    $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) fecharForm(); });
+
+    render();
+    // se o app ficar aberto de um dia para o outro, atualiza ao voltar
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+    // ---------- Offline / atualização ----------
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js')
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => set('offline', true, 'Modo offline pronto'))
-        .catch(() => set('offline', false, 'Modo offline indisponível'));
-    } else {
-      set('offline', false, 'Modo offline não suportado');
+      const jaTinhaSW = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (jaTinhaSW) location.reload(); });
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     }
   </script>
 </body>
