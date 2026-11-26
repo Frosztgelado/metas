@@ -1,6 +1,6 @@
 // Troque o número da versão sempre que alterar algum arquivo do app,
 // para o celular baixar a versão nova.
-const CACHE = 'metas-v3';
+const CACHE = 'metas-v4';
 const ARQUIVOS = [
   './',
   'index.html',

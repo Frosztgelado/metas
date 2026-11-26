@@ -12,14 +12,15 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0b0b0f">
   <style>
-    :root { --bg:#0b0b0f; --card:#16161d; --card2:#1f1f29; --txt:#f2f2f5; --mute:#8d8d99; --ok:#34d399; --linha:#2a2a36; }
+    :root { --bg:#0b0b0f; --card:#16161d; --card2:#1f1f29; --txt:#f2f2f5; --mute:#8d8d99; --ok:#34d399; --aviso:#fbbf24; --linha:#2a2a36; }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
     html, body { margin:0; background:var(--bg); color:var(--txt);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
-    main { padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 110px);
+    main { padding: calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 150px);
       max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .tela { display: flex; flex-direction: column; gap: 16px; }
     h1 { font-size: 2rem; margin: 0; }
     .sub { margin: 2px 0 0; color: var(--mute); font-size: .95rem; }
     .card { background: var(--card); border-radius: 16px; padding: 14px 16px; }
@@ -28,6 +29,7 @@
     .pontos .linha { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
     .pontos .total { font-size: 2.6rem; font-weight: 700; line-height: 1; }
     .pontos .rot { color: var(--mute); font-size: .85rem; margin-top: 4px; }
+    .pontos .dir { text-align: right; }
     .pontos .semana { color: var(--ok); font-weight: 600; }
     .evo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 88px; }
     .evo > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
@@ -47,8 +49,8 @@
     .chip { flex: none; padding: 8px 14px; border-radius: 99px; background: var(--card); border: 1.5px solid transparent; font-size: .95rem; }
     .chip.on { border-color: var(--cor, var(--txt)); background: var(--card2); }
 
-    #lista { display: flex; flex-direction: column; gap: 12px; }
-    .meta { display: flex; flex-direction: column; gap: 12px; }
+    .lista { display: flex; flex-direction: column; gap: 12px; }
+    .meta, .rec { display: flex; flex-direction: column; gap: 12px; }
     .topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .nome { font-size: 1.1rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
     .tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .8rem; color: var(--mute); }
@@ -66,25 +68,46 @@
     .dia.hoje { color: var(--txt); }
     .dia:disabled { opacity: .35; cursor: default; }
 
+    .info { color: var(--mute); font-size: .85rem; line-height: 1.4; margin-top: 4px; }
+    .estado { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lib { color: var(--ok); font-weight: 600; }
+    .bloq { color: var(--aviso); font-size: .9rem; line-height: 1.4; }
+    .usar { background: var(--ok); color: #0b0b0f; font-weight: 600; padding: 10px 20px; border-radius: 12px; }
+
+    .hist { display: flex; flex-direction: column; gap: 12px; }
+    .hist h3 { margin: 0; font-size: 1rem; }
+    .hist .item { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .95rem; }
+    .hist small { color: var(--mute); display: block; font-size: .78rem; margin-top: 2px; }
+    .hist .fim { text-align: right; flex: none; }
+    .hist .desf { color: var(--mute); font-size: .78rem; text-decoration: underline; margin-top: 2px; }
+
     .vazio { text-align: center; color: var(--mute); padding: 40px 10px; line-height: 1.5; }
 
-    #fab { position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 60px; height: 60px;
-      border-radius: 50%; background: var(--ok); color: #0b0b0f; font-size: 2rem; line-height: 1;
-      box-shadow: 0 6px 20px rgba(0,0,0,.5); }
+    .abas { position: fixed; left: 0; right: 0; bottom: 0; display: flex; z-index: 5;
+      background: rgba(22,22,29,.96); border-top: 1px solid var(--linha); padding-bottom: env(safe-area-inset-bottom); }
+    .abas button { flex: 1; padding: 10px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      font-size: .75rem; color: var(--mute); }
+    .abas button .ic { font-size: 1.35rem; line-height: 1.2; }
+    .abas button.on { color: var(--txt); font-weight: 600; }
 
-    #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px);
+    #fab { position: fixed; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 76px); width: 60px; height: 60px;
+      border-radius: 50%; background: var(--ok); color: #0b0b0f; font-size: 2rem; line-height: 1;
+      box-shadow: 0 6px 20px rgba(0,0,0,.5); z-index: 6; }
+
+    #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 152px);
       transform: translateX(-50%) translateY(20px); background: var(--card2); border: 1px solid var(--linha);
-      padding: 10px 18px; border-radius: 99px; font-size: .95rem; font-weight: 600; opacity: 0; pointer-events: none;
-      transition: opacity .2s, transform .2s; z-index: 20; white-space: nowrap; }
+      padding: 10px 18px; border-radius: 18px; font-size: .95rem; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; z-index: 20; width: max-content; max-width: 88vw; text-align: center; }
     #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+    .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
     .painel { width: 100%; max-width: 560px; background: var(--card); border-radius: 22px 22px 0 0;
       padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 10px;
       max-height: 90vh; overflow-y: auto; }
     .painel h2 { margin: 0 0 4px; font-size: 1.3rem; }
     label { color: var(--mute); font-size: .85rem; margin-top: 6px; }
-    .dica { color: var(--mute); font-size: .8rem; margin: 0; }
+    .dica { color: var(--mute); font-size: .8rem; margin: 0; line-height: 1.4; }
+    .erro { color: #f87171; font-size: .85rem; margin: 0; }
     input[type=text] { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--linha);
       background: var(--card2); color: var(--txt); outline: none; }
     input[type=text]:focus { border-color: var(--ok); }
@@ -100,19 +123,33 @@
 <body>
   <main>
     <header>
-      <h1>Metas</h1>
+      <h1 id="titulo">Metas</h1>
       <p class="sub" id="sem"></p>
     </header>
-    <section class="card pontos" id="pontos"></section>
-    <section class="card resumo" id="resumo" hidden></section>
-    <nav class="chips" id="filtros"></nav>
-    <section id="lista"></section>
+
+    <div class="tela" id="tela-metas">
+      <section class="card pontos" id="pontos"></section>
+      <section class="card resumo" id="resumo" hidden></section>
+      <nav class="chips" id="filtros"></nav>
+      <section class="lista" id="lista"></section>
+    </div>
+
+    <div class="tela" id="tela-recomp" hidden>
+      <section class="card pontos" id="saldo"></section>
+      <section class="lista" id="lista-rec"></section>
+      <section class="card hist" id="hist" hidden></section>
+    </div>
   </main>
 
+  <div class="abas">
+    <button id="aba-metas" class="on"><span class="ic">🎯</span>Metas</button>
+    <button id="aba-recomp"><span class="ic">🎁</span>Recompensas</button>
+  </div>
   <button id="fab" aria-label="Nova meta">+</button>
   <div id="toast" role="status"></div>
 
-  <div id="overlay" hidden>
+  <!-- Formulário: nova meta -->
+  <div class="overlay" id="overlay" hidden>
     <div class="painel">
       <h2>Nova meta</h2>
       <label for="f-nome">Nome</label>
@@ -140,6 +177,25 @@
     </div>
   </div>
 
+  <!-- Formulário: nova recompensa -->
+  <div class="overlay" id="overlay-r" hidden>
+    <div class="painel">
+      <h2>Nova recompensa</h2>
+      <label for="r-nome">O que você quer liberar?</label>
+      <input id="r-nome" type="text" placeholder="Ex.: Sair com os amigos" maxlength="40" autocomplete="off">
+      <label for="r-custo">Custo em pontos (0 = não gasta pontos)</label>
+      <input id="r-custo" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="Ex.: 50" autocomplete="off">
+      <label>Exige fechar a meta da semana (opcional)</label>
+      <div class="chips wrap" id="r-metas"></div>
+      <p class="dica">Só libera quando as metas escolhidas estiverem fechadas na semana atual. Na segunda-feira, começa de novo.</p>
+      <p class="erro" id="r-erro" hidden></p>
+      <div class="acoes">
+        <button class="sec" id="r-cancelar">Cancelar</button>
+        <button class="pri" id="r-salvar">Salvar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // ---------- Regras de pontos (fácil de ajustar) ----------
     const PONTOS_PADRAO = 10;   // pontos por vez, se a meta não tiver valor próprio
@@ -155,7 +211,9 @@
         cats: ['Academia', 'Corrida', 'Estudo', 'Bombeiro civil']
           .map((nome, i) => ({ id: uid(), nome, cor: CORES[i % CORES.length] })),
         metas: [],
-        arquivado: {}   // pontos de metas já excluídas, por semana
+        arquivado: {},     // pontos de metas já excluídas, por semana
+        recompensas: [],   // { id, nome, custo, todas, metaIds }
+        gastos: []         // resgates feitos: { id, nome, custo, ts }
       };
     }
     function carregar() {
@@ -163,6 +221,8 @@
         const s = JSON.parse(localStorage.getItem(KEY));
         if (s && Array.isArray(s.cats) && Array.isArray(s.metas)) {
           if (!s.arquivado) s.arquivado = {};
+          if (!Array.isArray(s.recompensas)) s.recompensas = [];
+          if (!Array.isArray(s.gastos)) s.gastos = [];
           return s;
         }
       } catch (e) {}
@@ -173,6 +233,7 @@
     }
     let estado = carregar();
     let filtro = null;
+    let aba = 'metas';
 
     // ---------- Datas (semana começa na segunda) ----------
     const pad = (n) => String(n).padStart(2, '0');
@@ -225,6 +286,39 @@
       somar(estado.arquivado);
       return total;
     }
+    const totalGanho = () => { const p = pontosPorSemana(); return Object.keys(p).reduce((a, k) => a + p[k], 0); };
+    const totalGasto = () => estado.gastos.reduce((a, g) => a + g.custo, 0);
+    const saldo = () => totalGanho() - totalGasto();
+
+    // ---------- Recompensas ----------
+    const feitosSemana = (m, sem) => sem.dias.filter((d) => m.dias[ymd(d)]).length;
+    const exigidas = (r) => r.todas ? estado.metas : estado.metas.filter((m) => (r.metaIds || []).includes(m.id));
+
+    // o que ainda falta para liberar (lista vazia = liberada)
+    function faltas(r, sem) {
+      const f = [];
+      const s = saldo();
+      if (r.custo > 0 && s < r.custo) f.push('faltam ' + (r.custo - s) + ' pts');
+      exigidas(r).forEach((m) => {
+        const n = feitosSemana(m, sem);
+        if (n < m.freq) f.push('fechar ' + m.nome + ' (' + n + '/' + m.freq + ')');
+      });
+      return f;
+    }
+    function resumoReq(r) {
+      const p = [];
+      if (r.custo > 0) p.push('Custa ' + r.custo + ' pts');
+      if (r.todas) p.push('Exige todas as metas da semana');
+      else {
+        const ms = exigidas(r);
+        if (ms.length) p.push('Exige: ' + ms.map((m) => m.nome).join(', '));
+      }
+      return p.join(' · ') || 'Sem requisitos';
+    }
+    function liberadas() {
+      const sem = semana();
+      return estado.recompensas.filter((r) => faltas(r, sem).length === 0).map((r) => r.id);
+    }
 
     // ---------- Helpers de DOM ----------
     function el(tag, props, filhos) {
@@ -247,14 +341,15 @@
       t.textContent = texto;
       t.classList.add('on');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove('on'), 2000);
+      toastTimer = setTimeout(() => t.classList.remove('on'), 2400);
     }
 
-    // ---------- Tela principal ----------
+    // ---------- Metas: ações ----------
     function alternarDia(metaId, data) {
       const m = estado.metas.find((x) => x.id === metaId);
       if (!m) return;
       const k = inicioSemana(data);
+      const libAntes = liberadas();
       const antes = vezesPorSemana(m)[k] || 0;
       if (m.dias[data]) delete m.dias[data]; else m.dias[data] = true;
       const depois = vezesPorSemana(m)[k] || 0;
@@ -268,7 +363,11 @@
 
       salvar();
       render();
-      aviso((delta >= 0 ? '+' : '−') + Math.abs(delta) + ' pts' + (fechou ? ' · meta fechada! 🎉' : ''));
+
+      let msg = (delta >= 0 ? '+' : '−') + Math.abs(delta) + ' pts' + (fechou ? ' · meta fechada! 🎉' : '');
+      const novas = estado.recompensas.filter((r) => liberadas().includes(r.id) && !libAntes.includes(r.id));
+      if (novas.length) msg += ' · 🔓 ' + novas.map((r) => r.nome).join(', ');
+      aviso(msg);
     }
 
     function excluir(metaId) {
@@ -281,9 +380,10 @@
       render();
     }
 
+    // ---------- Metas: telas ----------
     function cartao(m, sem, chaveAtual) {
       const cat = estado.cats.find((c) => c.id === m.catId) || { nome: 'Sem categoria', cor: '#888' };
-      const feitos = sem.dias.filter((d) => m.dias[ymd(d)]).length;
+      const feitos = feitosSemana(m, sem);
       const fechada = feitos >= m.freq;
       const pct = Math.min(100, Math.round((feitos / m.freq) * 100));
       const ptsSemana = pontosDaMeta(m)[chaveAtual] || 0;
@@ -323,6 +423,7 @@
     function renderPontos(sem, chaveAtual) {
       const por = pontosPorSemana();
       const total = Object.keys(por).reduce((a, k) => a + por[k], 0);
+      const gasto = totalGasto();
 
       const semanas = [];
       for (let i = 5; i >= 0; i--) {
@@ -336,7 +437,7 @@
         el('div', { class: 'linha' }, [
           el('div', null, [
             el('div', { class: 'total', text: String(total) }),
-            el('div', { class: 'rot', text: 'pontos no total' })
+            el('div', { class: 'rot', text: 'pontos ganhos' + (gasto > 0 ? ' · saldo ' + (total - gasto) : '') })
           ]),
           el('div', { class: 'semana', text: '+' + (por[chaveAtual] || 0) + ' esta semana' })
         ]),
@@ -348,13 +449,7 @@
       );
     }
 
-    function render() {
-      const sem = semana();
-      const chaveAtual = ymd(sem.dias[0]);
-      const ini = sem.dias[0], fim = sem.dias[6];
-      $('sem').textContent = 'Semana de ' + ini.getDate() + ' ' + MESES[ini.getMonth()] +
-        ' a ' + fim.getDate() + ' ' + MESES[fim.getMonth()];
-
+    function renderMetas(sem, chaveAtual) {
       renderPontos(sem, chaveAtual);
 
       // filtros: só categorias que têm meta
@@ -373,7 +468,7 @@
       // resumo da semana (considera todas as metas)
       const r = $('resumo');
       if (estado.metas.length) {
-        const fechadas = estado.metas.filter((m) => sem.dias.filter((d) => m.dias[ymd(d)]).length >= m.freq).length;
+        const fechadas = estado.metas.filter((m) => feitosSemana(m, sem) >= m.freq).length;
         const pct = Math.round((fechadas / estado.metas.length) * 100);
         r.hidden = false;
         r.replaceChildren(
@@ -393,6 +488,119 @@
       } else {
         metas.forEach((m) => lista.appendChild(cartao(m, sem, chaveAtual)));
       }
+    }
+
+    // ---------- Recompensas: ações ----------
+    function usar(id) {
+      const r = estado.recompensas.find((x) => x.id === id);
+      if (!r || faltas(r, semana()).length) return;
+      if (r.custo > 0 && !confirm('Gastar ' + r.custo + ' pts em "' + r.nome + '"?')) return;
+      estado.gastos.push({ id: uid(), nome: r.nome, custo: r.custo, ts: Date.now() });
+      salvar();
+      render();
+      aviso((r.custo > 0 ? '−' + r.custo + ' pts · ' : '') + 'Aproveite! 🎉');
+    }
+    function desfazer(gid) {
+      const g = estado.gastos.find((x) => x.id === gid);
+      if (!g || !confirm('Desfazer "' + g.nome + '"?' + (g.custo > 0 ? ' Os ' + g.custo + ' pts voltam para o saldo.' : ''))) return;
+      estado.gastos = estado.gastos.filter((x) => x.id !== gid);
+      salvar();
+      render();
+    }
+    function excluirRec(id) {
+      const r = estado.recompensas.find((x) => x.id === id);
+      if (!r || !confirm('Excluir a recompensa "' + r.nome + '"?')) return;
+      estado.recompensas = estado.recompensas.filter((x) => x.id !== id);
+      salvar();
+      render();
+    }
+
+    // ---------- Recompensas: telas ----------
+    function cartaoRec(r, sem) {
+      const f = faltas(r, sem);
+      return el('article', { class: 'card rec' }, [
+        el('div', { class: 'topo' }, [
+          el('div', null, [
+            el('h3', { class: 'nome', text: r.nome }),
+            el('div', { class: 'info', text: resumoReq(r) })
+          ]),
+          el('button', { class: 'del', 'aria-label': 'Excluir recompensa', text: '✕', onclick: () => excluirRec(r.id) })
+        ]),
+        f.length === 0
+          ? el('div', { class: 'estado' }, [
+              el('span', { class: 'lib', text: 'Liberada ✓' }),
+              el('button', { class: 'usar', text: r.custo > 0 ? 'Resgatar' : 'Usar', onclick: () => usar(r.id) })
+            ])
+          : el('div', { class: 'bloq', text: '🔒 Falta: ' + f.join(' · ') })
+      ]);
+    }
+
+    function renderRecomp(sem) {
+      const ganho = totalGanho(), gasto = totalGasto();
+      $('saldo').replaceChildren(
+        el('div', { class: 'linha' }, [
+          el('div', null, [
+            el('div', { class: 'total', text: String(ganho - gasto) }),
+            el('div', { class: 'rot', text: 'pontos disponíveis' })
+          ]),
+          el('div', { class: 'rot dir', text: ganho + ' ganhos · ' + gasto + ' gastos' })
+        ])
+      );
+
+      const lista = $('lista-rec');
+      lista.replaceChildren();
+      if (!estado.recompensas.length) {
+        lista.appendChild(el('div', { class: 'vazio',
+          text: 'Nenhuma recompensa ainda. Toque no + e crie a primeira. Exemplo: "Sair no sábado", exigindo fechar a meta de Corrida.' }));
+      } else {
+        const com = estado.recompensas.map((r) => ({ r, livre: faltas(r, sem).length === 0 }));
+        com.sort((a, b) => Number(b.livre) - Number(a.livre));   // liberadas primeiro
+        com.forEach((x) => lista.appendChild(cartaoRec(x.r, sem)));
+      }
+
+      const h = $('hist');
+      if (!estado.gastos.length) {
+        h.hidden = true;
+      } else {
+        h.hidden = false;
+        const itens = estado.gastos.slice(-8).reverse().map((g) => {
+          const d = new Date(g.ts);
+          const quando = d.getDate() + '/' + pad(d.getMonth() + 1) + ' às ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+          return el('div', { class: 'item' }, [
+            el('div', null, [el('div', { text: g.nome }), el('small', { text: quando })]),
+            el('div', { class: 'fim' }, [
+              el('div', { text: g.custo > 0 ? '−' + g.custo + ' pts' : 'grátis' }),
+              el('button', { class: 'desf', text: 'desfazer', onclick: () => desfazer(g.id) })
+            ])
+          ]);
+        });
+        h.replaceChildren(el('h3', { text: 'Últimos resgates' }), ...itens);
+      }
+    }
+
+    // ---------- Render geral ----------
+    function render() {
+      const sem = semana();
+      const chaveAtual = ymd(sem.dias[0]);
+      const ini = sem.dias[0], fim = sem.dias[6];
+
+      $('tela-metas').hidden = aba !== 'metas';
+      $('tela-recomp').hidden = aba !== 'recomp';
+      $('aba-metas').classList.toggle('on', aba === 'metas');
+      $('aba-recomp').classList.toggle('on', aba === 'recomp');
+      $('titulo').textContent = aba === 'metas' ? 'Metas' : 'Recompensas';
+      $('fab').setAttribute('aria-label', aba === 'metas' ? 'Nova meta' : 'Nova recompensa');
+      $('sem').textContent = aba === 'metas'
+        ? 'Semana de ' + ini.getDate() + ' ' + MESES[ini.getMonth()] + ' a ' + fim.getDate() + ' ' + MESES[fim.getMonth()]
+        : 'Troque seus pontos e metas por liberações';
+
+      if (aba === 'metas') renderMetas(sem, chaveAtual); else renderRecomp(sem);
+    }
+
+    function trocarAba(nova) {
+      aba = nova;
+      window.scrollTo(0, 0);
+      render();
     }
 
     // ---------- Criar meta ----------
@@ -451,7 +659,68 @@
       render();
     }
 
-    $('fab').addEventListener('click', abrirForm);
+    // ---------- Criar recompensa ----------
+    let rTodas = false;
+    let rIds = [];
+
+    function renderFormR() {
+      const box = $('r-metas');
+      box.replaceChildren();
+      if (!estado.metas.length) {
+        box.appendChild(el('span', { class: 'dica', text: 'Você ainda não tem metas. Crie na aba Metas para poder exigi-las aqui.' }));
+        return;
+      }
+      box.appendChild(el('button', {
+        class: 'chip' + (rTodas ? ' on' : ''), text: 'Todas as metas',
+        onclick: () => { rTodas = !rTodas; if (rTodas) rIds = []; renderFormR(); }
+      }));
+      estado.metas.forEach((m) => {
+        const cat = estado.cats.find((c) => c.id === m.catId);
+        box.appendChild(el('button', {
+          class: 'chip' + (rIds.includes(m.id) ? ' on' : ''), style: '--cor:' + (cat ? cat.cor : '#888'), text: m.nome,
+          onclick: () => {
+            rTodas = false;
+            rIds = rIds.includes(m.id) ? rIds.filter((x) => x !== m.id) : rIds.concat(m.id);
+            renderFormR();
+          }
+        }));
+      });
+    }
+    function erroR(t) { const e = $('r-erro'); e.textContent = t; e.hidden = !t; }
+
+    function abrirFormR() {
+      $('r-nome').value = '';
+      $('r-custo').value = '50';
+      rTodas = false;
+      rIds = [];
+      erroR('');
+      renderFormR();
+      $('overlay-r').hidden = false;
+      $('r-nome').focus();
+    }
+    function fecharFormR() { $('overlay-r').hidden = true; }
+
+    function criarRec() {
+      const nome = $('r-nome').value.trim();
+      if (!nome) { erroR('Dê um nome para a recompensa.'); return; }
+      const txt = $('r-custo').value.trim();
+      const custo = txt === '' ? 0 : parseInt(txt, 10);
+      if (isNaN(custo) || custo < 0) { erroR('Custo inválido. Use um número, ou 0.'); return; }
+      if (custo === 0 && !rTodas && rIds.length === 0) {
+        erroR('Defina um custo em pontos ou escolha ao menos uma meta para cumprir.');
+        return;
+      }
+      estado.recompensas.push({ id: uid(), nome, custo, todas: rTodas, metaIds: rTodas ? [] : rIds.slice() });
+      salvar();
+      fecharFormR();
+      render();
+    }
+
+    // ---------- Eventos ----------
+    $('fab').addEventListener('click', () => { if (aba === 'metas') abrirForm(); else abrirFormR(); });
+    $('aba-metas').addEventListener('click', () => trocarAba('metas'));
+    $('aba-recomp').addEventListener('click', () => trocarAba('recomp'));
+
     $('cancelar').addEventListener('click', fecharForm);
     $('salvar').addEventListener('click', criar);
     $('menos').addEventListener('click', () => { freq = Math.max(1, freq - 1); renderForm(); });
@@ -459,6 +728,11 @@
     $('menosp').addEventListener('click', () => { pts = Math.max(5, pts - 5); renderForm(); });
     $('maisp').addEventListener('click', () => { pts = Math.min(50, pts + 5); renderForm(); });
     $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) fecharForm(); });
+
+    $('r-cancelar').addEventListener('click', fecharFormR);
+    $('r-salvar').addEventListener('click', criarRec);
+    $('r-custo').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
+    $('overlay-r').addEventListener('click', (e) => { if (e.target === $('overlay-r')) fecharFormR(); });
 
     render();
     // se o app ficar aberto de um dia para o outro, atualiza ao voltar
