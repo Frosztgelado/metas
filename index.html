@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Metas</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Metas">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b0b0f">
+  <style>
+    :root { --bg:#0b0b0f; --card:#16161d; --txt:#f2f2f5; --mute:#8d8d99; --ok:#34d399; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin:0; height:100%; background:var(--bg); color:var(--txt);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    main { min-height:100%; display:flex; flex-direction:column; justify-content:center;
+      padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px); gap:20px; }
+    h1 { font-size:2.2rem; margin:0; }
+    p { margin:0; color:var(--mute); line-height:1.5; }
+    .card { background:var(--card); border-radius:16px; padding:16px 18px; display:flex; flex-direction:column; gap:10px; }
+    .row { display:flex; align-items:center; gap:10px; font-size:1rem; }
+    .dot { width:12px; height:12px; border-radius:50%; background:#555; flex:none; }
+    .dot.on { background:var(--ok); }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <h1>Olá! 👋</h1>
+      <p>Esta é a base do seu app de metas. Se você está vendo isto, a instalação funcionou.</p>
+    </div>
+    <div class="card">
+      <div class="row"><span class="dot" id="d-install"></span><span id="t-install">Verificando instalação…</span></div>
+      <div class="row"><span class="dot" id="d-offline"></span><span id="t-offline">Verificando modo offline…</span></div>
+      <div class="row"><span class="dot" id="d-net"></span><span id="t-net"></span></div>
+    </div>
+    <p>Próximos passos: cadastrar metas, ganhar pontos e liberar recompensas.</p>
+  </main>
+
+  <script>
+    function set(id, on, text) {
+      document.getElementById('d-' + id).classList.toggle('on', on);
+      document.getElementById('t-' + id).textContent = text;
+    }
+
+    const standalone = window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    set('install', standalone,
+      standalone ? 'Aberto como app (tela inicial)' : 'Aberto no navegador (ainda não instalado)');
+
+    function net() {
+      set('net', navigator.onLine, navigator.onLine ? 'Com internet agora' : 'Sem internet agora');
+    }
+    window.addEventListener('online', net);
+    window.addEventListener('offline', net);
+    net();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => set('offline', true, 'Modo offline pronto'))
+        .catch(() => set('offline', false, 'Modo offline indisponível'));
+    } else {
+      set('offline', false, 'Modo offline não suportado');
+    }
+  </script>
+</body>
+</html>
