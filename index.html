@@ -24,6 +24,18 @@
     .sub { margin: 2px 0 0; color: var(--mute); font-size: .95rem; }
     .card { background: var(--card); border-radius: 16px; padding: 14px 16px; }
 
+    .pontos { display: flex; flex-direction: column; gap: 14px; }
+    .pontos .linha { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+    .pontos .total { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+    .pontos .rot { color: var(--mute); font-size: .85rem; margin-top: 4px; }
+    .pontos .semana { color: var(--ok); font-weight: 600; }
+    .evo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; height: 88px; }
+    .evo > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+      font-size: .68rem; color: var(--mute); }
+    .evo b { font-weight: 500; color: var(--txt); font-size: .7rem; }
+    .evo i { display: block; width: 100%; max-width: 34px; background: var(--linha); border-radius: 6px 6px 2px 2px; min-height: 4px; }
+    .evo .atual i { background: var(--ok); }
+
     .resumo { display: flex; flex-direction: column; gap: 10px; }
     .resumo b { font-size: 1.05rem; }
     .barra { height: 8px; background: var(--card2); border-radius: 99px; overflow: hidden; }
@@ -40,11 +52,11 @@
     .topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
     .nome { font-size: 1.1rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
     .tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: .8rem; color: var(--mute); }
-    .tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--cor); }
+    .tag i { width: 8px; height: 8px; border-radius: 50%; background: var(--cor); flex: none; }
     .del { color: var(--mute); font-size: 1.1rem; padding: 2px 6px; }
     .prog { display: flex; align-items: center; justify-content: space-between; font-size: .95rem; }
     .prog span { color: var(--mute); }
-    .meta.fechada .prog b { color: var(--ok); }
+    .meta.fechada .prog b, .meta.fechada .prog span { color: var(--ok); }
     .dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
     .dia { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .72rem; color: var(--mute); padding: 4px 0; }
     .dia .bola { width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 50%; background: var(--card2);
@@ -60,18 +72,25 @@
       border-radius: 50%; background: var(--ok); color: #0b0b0f; font-size: 2rem; line-height: 1;
       box-shadow: 0 6px 20px rgba(0,0,0,.5); }
 
+    #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px);
+      transform: translateX(-50%) translateY(20px); background: var(--card2); border: 1px solid var(--linha);
+      padding: 10px 18px; border-radius: 99px; font-size: .95rem; font-weight: 600; opacity: 0; pointer-events: none;
+      transition: opacity .2s, transform .2s; z-index: 20; white-space: nowrap; }
+    #toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
     #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
     .painel { width: 100%; max-width: 560px; background: var(--card); border-radius: 22px 22px 0 0;
       padding: 20px 18px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 10px;
       max-height: 90vh; overflow-y: auto; }
     .painel h2 { margin: 0 0 4px; font-size: 1.3rem; }
     label { color: var(--mute); font-size: .85rem; margin-top: 6px; }
+    .dica { color: var(--mute); font-size: .8rem; margin: 0; }
     input[type=text] { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 12px; border: 1.5px solid var(--linha);
       background: var(--card2); color: var(--txt); outline: none; }
     input[type=text]:focus { border-color: var(--ok); }
     .stepper { display: flex; align-items: center; gap: 18px; }
     .stepper button { width: 44px; height: 44px; border-radius: 50%; background: var(--card2); font-size: 1.4rem; }
-    .stepper span { font-size: 1.2rem; min-width: 110px; text-align: center; }
+    .stepper span { font-size: 1.2rem; min-width: 130px; text-align: center; }
     .acoes { display: flex; gap: 10px; margin-top: 12px; }
     .acoes button { flex: 1; padding: 14px; border-radius: 14px; font-weight: 600; }
     .sec { background: var(--card2); }
@@ -84,12 +103,14 @@
       <h1>Metas</h1>
       <p class="sub" id="sem"></p>
     </header>
+    <section class="card pontos" id="pontos"></section>
     <section class="card resumo" id="resumo" hidden></section>
     <nav class="chips" id="filtros"></nav>
     <section id="lista"></section>
   </main>
 
   <button id="fab" aria-label="Nova meta">+</button>
+  <div id="toast" role="status"></div>
 
   <div id="overlay" hidden>
     <div class="painel">
@@ -102,9 +123,16 @@
       <label>Quantas vezes por semana?</label>
       <div class="stepper">
         <button id="menos" aria-label="Menos">−</button>
-        <span id="f-freq">3x por semana</span>
+        <span id="f-freq"></span>
         <button id="mais" aria-label="Mais">+</button>
       </div>
+      <label>Pontos por vez que fizer</label>
+      <div class="stepper">
+        <button id="menosp" aria-label="Menos pontos">−</button>
+        <span id="f-pts"></span>
+        <button id="maisp" aria-label="Mais pontos">+</button>
+      </div>
+      <p class="dica" id="f-dica"></p>
       <div class="acoes">
         <button class="sec" id="cancelar">Cancelar</button>
         <button class="pri" id="salvar">Salvar</button>
@@ -113,6 +141,10 @@
   </div>
 
   <script>
+    // ---------- Regras de pontos (fácil de ajustar) ----------
+    const PONTOS_PADRAO = 10;   // pontos por vez, se a meta não tiver valor próprio
+    const BONUS = 50;           // bônus ao fechar a meta da semana
+
     // ---------- Dados (ficam só no aparelho) ----------
     const KEY = 'metas-v2';
     const CORES = ['#34d399', '#60a5fa', '#f472b6', '#fbbf24', '#a78bfa', '#fb923c', '#22d3ee'];
@@ -122,13 +154,17 @@
       return {
         cats: ['Academia', 'Corrida', 'Estudo', 'Bombeiro civil']
           .map((nome, i) => ({ id: uid(), nome, cor: CORES[i % CORES.length] })),
-        metas: []
+        metas: [],
+        arquivado: {}   // pontos de metas já excluídas, por semana
       };
     }
     function carregar() {
       try {
         const s = JSON.parse(localStorage.getItem(KEY));
-        if (s && Array.isArray(s.cats) && Array.isArray(s.metas)) return s;
+        if (s && Array.isArray(s.cats) && Array.isArray(s.metas)) {
+          if (!s.arquivado) s.arquivado = {};
+          return s;
+        }
       } catch (e) {}
       return padrao();
     }
@@ -156,6 +192,39 @@
       }
       return { dias, hoje };
     }
+    // 'AAAA-MM-DD' -> data da segunda-feira daquela semana
+    function inicioSemana(s) {
+      const p = s.split('-').map(Number);
+      const d = new Date(p[0], p[1] - 1, p[2], 12);
+      d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+      return ymd(d);
+    }
+
+    // ---------- Pontos ----------
+    const ptsDe = (m) => m.pontos || PONTOS_PADRAO;
+
+    function vezesPorSemana(m) {
+      const cont = {};
+      for (const data in m.dias) {
+        if (!m.dias[data]) continue;
+        const k = inicioSemana(data);
+        cont[k] = (cont[k] || 0) + 1;
+      }
+      return cont;
+    }
+    // pontos de uma meta, por semana (vezes x pontos + bônus se fechou a meta)
+    function pontosDaMeta(m) {
+      const cont = vezesPorSemana(m), out = {};
+      for (const k in cont) out[k] = cont[k] * ptsDe(m) + (cont[k] >= m.freq ? BONUS : 0);
+      return out;
+    }
+    function pontosPorSemana() {
+      const total = {};
+      const somar = (o) => { for (const k in o) total[k] = (total[k] || 0) + o[k]; };
+      estado.metas.forEach((m) => somar(pontosDaMeta(m)));
+      somar(estado.arquivado);
+      return total;
+    }
 
     // ---------- Helpers de DOM ----------
     function el(tag, props, filhos) {
@@ -172,33 +241,56 @@
     }
     const $ = (id) => document.getElementById(id);
 
+    let toastTimer;
+    function aviso(texto) {
+      const t = $('toast');
+      t.textContent = texto;
+      t.classList.add('on');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('on'), 2000);
+    }
+
     // ---------- Tela principal ----------
     function alternarDia(metaId, data) {
       const m = estado.metas.find((x) => x.id === metaId);
       if (!m) return;
+      const k = inicioSemana(data);
+      const antes = vezesPorSemana(m)[k] || 0;
       if (m.dias[data]) delete m.dias[data]; else m.dias[data] = true;
+      const depois = vezesPorSemana(m)[k] || 0;
+
+      const marcou = depois > antes;
+      const fechou = antes < m.freq && depois >= m.freq;
+      const reabriu = antes >= m.freq && depois < m.freq;
+      let delta = marcou ? ptsDe(m) : -ptsDe(m);
+      if (fechou) delta += BONUS;
+      if (reabriu) delta -= BONUS;
+
       salvar();
       render();
+      aviso((delta >= 0 ? '+' : '−') + Math.abs(delta) + ' pts' + (fechou ? ' · meta fechada! 🎉' : ''));
     }
 
     function excluir(metaId) {
       const m = estado.metas.find((x) => x.id === metaId);
-      if (!m || !confirm('Excluir "' + m.nome + '"? O histórico dessa meta será apagado.')) return;
+      if (!m || !confirm('Excluir "' + m.nome + '"? O histórico dela some, mas os pontos que você já ganhou continuam.')) return;
+      const p = pontosDaMeta(m);
+      for (const k in p) estado.arquivado[k] = (estado.arquivado[k] || 0) + p[k];
       estado.metas = estado.metas.filter((x) => x.id !== metaId);
       salvar();
       render();
     }
 
-    function cartao(m, sem) {
+    function cartao(m, sem, chaveAtual) {
       const cat = estado.cats.find((c) => c.id === m.catId) || { nome: 'Sem categoria', cor: '#888' };
       const feitos = sem.dias.filter((d) => m.dias[ymd(d)]).length;
       const fechada = feitos >= m.freq;
       const pct = Math.min(100, Math.round((feitos / m.freq) * 100));
+      const ptsSemana = pontosDaMeta(m)[chaveAtual] || 0;
 
       const dias = sem.dias.map((d, i) => {
         const data = ymd(d);
         const feito = !!m.dias[data];
-        const futuro = i > sem.hoje;
         const b = el('button', {
           class: 'dia' + (feito ? ' feito' : '') + (i === sem.hoje ? ' hoje' : ''),
           'aria-label': 'Dia ' + d.getDate() + (feito ? ', feito' : ''),
@@ -207,7 +299,7 @@
           el('div', { class: 'bola', text: feito ? '✓' : '' }),
           el('span', { text: LETRAS[i] })
         ]);
-        if (futuro) b.disabled = true;
+        if (i > sem.hoje) b.disabled = true;
         return b;
       });
 
@@ -215,24 +307,55 @@
         el('div', { class: 'topo' }, [
           el('div', null, [
             el('h3', { class: 'nome', text: m.nome }),
-            el('div', { class: 'tag' }, [el('i'), el('span', { text: cat.nome })])
+            el('div', { class: 'tag' }, [el('i'), el('span', { text: cat.nome + ' · ' + ptsDe(m) + ' pts por vez' })])
           ]),
           el('button', { class: 'del', 'aria-label': 'Excluir meta', text: '✕', onclick: () => excluir(m.id) })
         ]),
         el('div', { class: 'prog' }, [
           el('b', { text: feitos + ' de ' + m.freq + ' esta semana' + (fechada ? ' ✓' : '') }),
-          el('span', { text: pct + '%' })
+          el('span', { text: '+' + ptsSemana + ' pts' })
         ]),
         el('div', { class: 'barra' }, [el('i', { style: 'width:' + pct + '%' })]),
         el('div', { class: 'dias' }, dias)
       ]);
     }
 
+    function renderPontos(sem, chaveAtual) {
+      const por = pontosPorSemana();
+      const total = Object.keys(por).reduce((a, k) => a + por[k], 0);
+
+      const semanas = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(sem.dias[0]);
+        d.setDate(d.getDate() - 7 * i);
+        semanas.push({ d, k: ymd(d), v: por[ymd(d)] || 0 });
+      }
+      const max = Math.max(1, ...semanas.map((s) => s.v));
+
+      $('pontos').replaceChildren(
+        el('div', { class: 'linha' }, [
+          el('div', null, [
+            el('div', { class: 'total', text: String(total) }),
+            el('div', { class: 'rot', text: 'pontos no total' })
+          ]),
+          el('div', { class: 'semana', text: '+' + (por[chaveAtual] || 0) + ' esta semana' })
+        ]),
+        el('div', { class: 'evo' }, semanas.map((s) => el('div', { class: s.k === chaveAtual ? 'atual' : '' }, [
+          el('b', { text: String(s.v) }),
+          el('i', { style: 'height:' + Math.round((s.v / max) * 44) + 'px' }),
+          el('span', { text: s.d.getDate() + '/' + pad(s.d.getMonth() + 1) })
+        ])))
+      );
+    }
+
     function render() {
       const sem = semana();
+      const chaveAtual = ymd(sem.dias[0]);
       const ini = sem.dias[0], fim = sem.dias[6];
       $('sem').textContent = 'Semana de ' + ini.getDate() + ' ' + MESES[ini.getMonth()] +
         ' a ' + fim.getDate() + ' ' + MESES[fim.getMonth()];
+
+      renderPontos(sem, chaveAtual);
 
       // filtros: só categorias que têm meta
       const usadas = estado.cats.filter((c) => estado.metas.some((m) => m.catId === c.id));
@@ -268,13 +391,14 @@
       if (!metas.length) {
         lista.appendChild(el('div', { class: 'vazio', text: 'Nenhuma meta ainda. Toque no + para criar a primeira.' }));
       } else {
-        metas.forEach((m) => lista.appendChild(cartao(m, sem)));
+        metas.forEach((m) => lista.appendChild(cartao(m, sem, chaveAtual)));
       }
     }
 
     // ---------- Criar meta ----------
     let selCat = null;   // id da categoria ou 'nova'
     let freq = 3;
+    let pts = PONTOS_PADRAO;
 
     function renderForm() {
       const box = $('f-cats');
@@ -288,7 +412,9 @@
         onclick: () => { selCat = 'nova'; renderForm(); $('f-catnome').focus(); }
       }));
       $('f-catnome').hidden = selCat !== 'nova';
-      $('f-freq').textContent = freq + (freq === 1 ? 'x por semana' : 'x por semana');
+      $('f-freq').textContent = freq + 'x por semana';
+      $('f-pts').textContent = pts + ' pts por vez';
+      $('f-dica').textContent = 'Fechando a meta da semana (' + freq + 'x), você ganha mais ' + BONUS + ' pts de bônus.';
     }
 
     function abrirForm() {
@@ -296,6 +422,7 @@
       $('f-catnome').value = '';
       selCat = (filtro && estado.cats.some((c) => c.id === filtro)) ? filtro : (estado.cats[0] ? estado.cats[0].id : 'nova');
       freq = 3;
+      pts = PONTOS_PADRAO;
       renderForm();
       $('overlay').hidden = false;
       $('f-nome').focus();
@@ -318,7 +445,7 @@
           catId = cat.id;
         }
       }
-      estado.metas.push({ id: uid(), nome, catId, freq, dias: {} });
+      estado.metas.push({ id: uid(), nome, catId, freq, pontos: pts, dias: {} });
       salvar();
       fecharForm();
       render();
@@ -329,6 +456,8 @@
     $('salvar').addEventListener('click', criar);
     $('menos').addEventListener('click', () => { freq = Math.max(1, freq - 1); renderForm(); });
     $('mais').addEventListener('click', () => { freq = Math.min(7, freq + 1); renderForm(); });
+    $('menosp').addEventListener('click', () => { pts = Math.max(5, pts - 5); renderForm(); });
+    $('maisp').addEventListener('click', () => { pts = Math.min(50, pts + 5); renderForm(); });
     $('overlay').addEventListener('click', (e) => { if (e.target === $('overlay')) fecharForm(); });
 
     render();
